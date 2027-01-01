@@ -940,7 +940,7 @@ Called after all scripts are loaded.
 
 `Callbacks.OnGameThreadInit():` **`nil`**
 
-Called on the game thread after all scripts are loaded, after OnScriptsLoaded.
+Called once on the game thread after all scripts are loaded, after OnScriptsLoaded.
 
 #### Callbacks.OnDraw
 
@@ -1068,9 +1068,9 @@ This callback is called only in unsafe mode.
 
 `Callbacks.OnFireEventClient(data):` **`nil`**
 
-| Name     | Type                                                                | Description               |
-| -------- | ------------------------------------------------------------------- | ------------------------- |
-| **data** | **`{name:string, event:Event}`** | The data about the event. |
+| Name     | Type                                                                 | Description               |
+| -------- | -------------------------------------------------------------------- | ------------------------- |
+| **data** | **`{name:string, event:CEvent}`** | The data about the event. |
 
 Called when a game event is fired.
 
@@ -1165,7 +1165,7 @@ Called when a target projectile is destroyed.
 |  .**target** **`[?]`** | [**`CEntity`**](https://uczone.gitbook.io/api-v2.0/game-components/core/entity.md)                   | The target entity. `(default: nil)` |
 |  .**sourceLoc**                                                | [**`Vector`**](https://uczone.gitbook.io/api-v2.0/cheats-types-and-callbacks/classes/math/vector.md) | The source location.                |
 |  .**targetLoc**                                                | [**`Vector`**](https://uczone.gitbook.io/api-v2.0/cheats-types-and-callbacks/classes/math/vector.md) | The target location.                |
-|  .**movespeed**                                                | **`integer`**                                                                                        | The move speed.                     |
+|  .**moveSpeed**                                                | **`integer`**                                                                                        | The move speed.                     |
 |  .**original_move_speed**                                    | **`integer`**                                                                                        | The original move speed.            |
 |  .**particleSystemHandle**                                     | **`integer`**                                                                                        | The particle system handle.         |
 |  .**dodgeable**                                                | **`boolean`**                                                                                        | The dodgeable.                      |
@@ -1262,17 +1262,17 @@ Called when particle is updated. Alternative version for some particles.
 
 `Callbacks.OnParticleUpdateEntity(data):` **`nil`**
 
-| Name                                                               | Type                                                                                                                                             | Description                           |
-| ------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------- |
-| **data**                                                           | **`table`**                                                                                                   | The data about the event.             |
-|  .**index**                                                        | **`integer`**                                                                                                 | The index of particle.                |
-|  .**controlPoint**                                                 | **`integer`**                                                                                                 | The control point.                    |
-|  .**entity** **`[?]`**     | [**`CEntity`**](https://uczone.gitbook.io/api-v2.0/game-components/core/entity.md)                            | The entity. `(default: nil)`          |
-|  .**entIdx**                                                       | **`integer`**                                                                                                 | The entity id.                        |
-|  .**attachType**                                                   | [**`Enum.ParticleAttachment`**](https://uczone.gitbook.io/https://uczone.gitbook.io/api-v2.0/cheats-types-and-callbacks/enums.md#enum.particleattachment) | The attach type.                      |
-|  .**attachment** **`[?]`** | **`string`**                                                                                                  | The attachment name. `(default: nil)` |
-|  .**position**                                                     | [**`Vector`**](https://uczone.gitbook.io/api-v2.0/cheats-types-and-callbacks/classes/math/vector.md)          | The position.                         |
-|  .**includeWearables**                                             | **`boolean`**                                                                                                 | Include wearables.                    |
+| Name                                                                   | Type                                                                                                                                             | Description                           |
+| ---------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------- |
+| **data**                                                               | **`table`**                                                                                                   | The data about the event.             |
+|  .**index**                                                            | **`integer`**                                                                                                 | The index of particle.                |
+|  .**controlPoint**                                                     | **`integer`**                                                                                                 | The control point.                    |
+|  .**entity** **`[?]`**         | [**`CEntity`**](https://uczone.gitbook.io/api-v2.0/game-components/core/entity.md)                            | The entity. `(default: nil)`          |
+|  .**entIdx**                                                           | **`integer`**                                                                                                 | The entity id.                        |
+|  .**attachType**                                                       | [**`Enum.ParticleAttachment`**](https://uczone.gitbook.io/https://uczone.gitbook.io/api-v2.0/cheats-types-and-callbacks/enums.md#enum.particleattachment) | The attach type.                      |
+|  .**attachmentName** **`[?]`** | **`string`**                                                                                                  | The attachment name. `(default: nil)` |
+|  .**position**                                                         | [**`Vector`**](https://uczone.gitbook.io/api-v2.0/cheats-types-and-callbacks/classes/math/vector.md)          | The position.                         |
+|  .**includeWearables**                                                 | **`boolean`**                                                                                                 | Include wearables.                    |
 
 Called when particle is updated on entity.
 
@@ -1437,7 +1437,8 @@ Called after an order has been added to a unit's order queue.
 |  .**binary_buffer_send** **`[?]`** | **`userdata`** | The binary buffer of the send message. `(default: nil)`     |
 |  .**binary_buffer_recv** **`[?]`** | **`userdata`** | The binary buffer of the recieved message. `(default: nil)` |
 
-Called when a game coordinator message is sent or received.
+Called when a game coordinator protobuff message is received. Return false to prevent the message
+from being sent (doesnt work with recieved messages). For more look at GC table description.
 
 ##### Example
 
@@ -1476,7 +1477,8 @@ return {
 |  .**message_id** | **`integer`**       | The message id.                                                     |
 |  .**msg_object** | **`lightuserdata`** | The protobuf message object, borrowed for the duration of the call. |
 
-Called when a net message is sent.
+Called when a net message is sent. Return false to prevent the message from being sent. See
+example
 
 ##### Example
 
@@ -1495,7 +1497,7 @@ return {
         end
 
         -- decode protobuf message to json
-        local json_message = JSON:decode(protobuf.decodeToJSONfromObject(msg));
+        local json_message = JSON:decode(protobuf.decodeToJSONfromObject(msg.msg_object));
         if not json_message then
             return true;
         end
@@ -1534,7 +1536,8 @@ return {
 |  .**message_id** | **`integer`**       | The message id.                                                     |
 |  .**msg_object** | **`lightuserdata`** | The protobuf message object, borrowed for the duration of the call. |
 
-Called after a received net message has been processed. The handler result is ignored.
+Called when a net message is received. The message has already been processed; the handler
+result is ignored.
 
 ##### Example
 
@@ -2305,7 +2308,7 @@ and manual per-color edits via the theme color picker.
 | `DOTA_CLICK_BEHAVIOR_MOVE`           | 1     |
 | `DOTA_CLICK_BEHAVIOR_ATTACK`         | 2     |
 | `DOTA_CLICK_BEHAVIOR_CAST`           | 3     |
-| `DOTA_CLICK_BEHAVIOR_DROP_ITEM`      | 4     |
+| `DOTA_CLICK_BEHAVIOR_UNUSED2`        | 4     |
 | `DOTA_CLICK_BEHAVIOR_DROP_SHOP_ITEM` | 5     |
 | `DOTA_CLICK_BEHAVIOR_DRAG`           | 6     |
 | `DOTA_CLICK_BEHAVIOR_LEARN_ABILITY`  | 7     |
@@ -2331,6 +2334,30 @@ and manual per-color edits via the theme color picker.
 | `DOTA_GAMERULES_STATE_CUSTOM_GAME_SETUP`        | 9     |
 | `DOTA_GAMERULES_STATE_WAIT_FOR_MAP_TO_LOAD`     | 10    |
 | `DOTA_GAMERULES_STATE_LAST`                     | 13    |
+
+#### Enum.RoshanSpawnPhase
+
+| Key                                                                   | Value |
+| --------------------------------------------------------------------- | ----- |
+| `ROSHAN_SPAWN_PHASE_ALIVE`          | 0     |
+| `ROSHAN_SPAWN_PHASE_BASE_TIMER`     | 1     |
+| `ROSHAN_SPAWN_PHASE_VARIABLE_TIMER` | 2     |
+| `ROSHAN_SPAWN_PHASE_AEGIS_HELD`     | 3     |
+
+#### Enum.TormentorSpawnPhase
+
+| Key                                                                       | Value |
+| ------------------------------------------------------------------------- | ----- |
+| `TORMENTOR_SPAWN_PHASE_HAS_NOT_SPAWNED` | 0     |
+| `TORMENTOR_SPAWN_PHASE_ALIVE`           | 1     |
+| `TORMENTOR_SPAWN_PHASE_RESPAWNING`      | 2     |
+
+#### Enum.TormentorLocation
+
+| Key                                                           | Value |
+| ------------------------------------------------------------- | ----- |
+| `TORMENTOR_LOCATION_TOP`    | 0     |
+| `TORMENTOR_LOCATION_BOTTOM` | 1     |
 
 #### Enum.GameMode
 
@@ -2452,79 +2479,79 @@ and manual per-color edits via the theme color picker.
 | `KEY_PAD_PLUS`         | 50    |
 | `KEY_PAD_ENTER`        | 51    |
 | `KEY_PAD_DECIMAL`      | 52    |
-| `KEY_LBRACKET`         | 53    |
-| `KEY_RBRACKET`         | 54    |
-| `KEY_SEMICOLON`        | 55    |
-| `KEY_APOSTROPHE`       | 56    |
-| `KEY_BACKQUOTE`        | 57    |
-| `KEY_COMMA`            | 58    |
-| `KEY_PERIOD`           | 59    |
-| `KEY_SLASH`            | 60    |
-| `KEY_BACKSLASH`        | 61    |
-| `KEY_MINUS`            | 62    |
-| `KEY_EQUAL`            | 63    |
-| `KEY_ENTER`            | 64    |
-| `KEY_SPACE`            | 65    |
-| `KEY_BACKSPACE`        | 66    |
-| `KEY_TAB`              | 67    |
-| `KEY_CAPSLOCK`         | 68    |
-| `KEY_NUMLOCK`          | 69    |
-| `KEY_ESCAPE`           | 70    |
-| `KEY_SCROLLLOCK`       | 71    |
-| `KEY_INSERT`           | 72    |
-| `KEY_DELETE`           | 73    |
-| `KEY_HOME`             | 74    |
-| `KEY_END`              | 75    |
-| `KEY_PAGEUP`           | 76    |
-| `KEY_PAGEDOWN`         | 77    |
-| `KEY_BREAK`            | 78    |
-| `KEY_LSHIFT`           | 79    |
-| `KEY_RSHIFT`           | 80    |
-| `KEY_LALT`             | 81    |
-| `KEY_RALT`             | 82    |
-| `KEY_LCONTROL`         | 83    |
-| `KEY_RCONTROL`         | 84    |
-| `KEY_LWIN`             | 85    |
-| `KEY_RWIN`             | 86    |
-| `KEY_APP`              | 87    |
-| `KEY_UP`               | 88    |
-| `KEY_LEFT`             | 89    |
-| `KEY_DOWN`             | 90    |
-| `KEY_RIGHT`            | 91    |
-| `KEY_F1`               | 92    |
-| `KEY_F2`               | 93    |
-| `KEY_F3`               | 94    |
-| `KEY_F4`               | 95    |
-| `KEY_F5`               | 96    |
-| `KEY_F6`               | 97    |
-| `KEY_F7`               | 98    |
-| `KEY_F8`               | 99    |
-| `KEY_F9`               | 100   |
-| `KEY_F10`              | 101   |
-| `KEY_F11`              | 102   |
-| `KEY_F12`              | 103   |
-| `KEY_F13`              | 104   |
-| `KEY_F14`              | 105   |
-| `KEY_F15`              | 106   |
-| `KEY_F16`              | 107   |
-| `KEY_F17`              | 108   |
-| `KEY_F18`              | 109   |
-| `KEY_F19`              | 110   |
-| `KEY_F20`              | 111   |
-| `KEY_F21`              | 112   |
-| `KEY_F22`              | 113   |
-| `KEY_F23`              | 114   |
-| `KEY_F24`              | 115   |
-| `KEY_CAPSLOCKTOGGLE`   | 116   |
-| `KEY_NUMLOCKTOGGLE`    | 117   |
-| `KEY_SCROLLLOCKTOGGLE` | 118   |
-| `KEY_MOUSE1`           | 119   |
-| `KEY_MOUSE2`           | 120   |
-| `KEY_MOUSE3`           | 121   |
-| `KEY_MOUSE4`           | 122   |
-| `KEY_MOUSE5`           | 123   |
-| `KEY_MWHEELUP`         | 124   |
-| `KEY_MWHEELDOWN`       | 125   |
+| `KEY_LBRACKET`         | 54    |
+| `KEY_RBRACKET`         | 55    |
+| `KEY_SEMICOLON`        | 56    |
+| `KEY_APOSTROPHE`       | 57    |
+| `KEY_BACKQUOTE`        | 58    |
+| `KEY_COMMA`            | 59    |
+| `KEY_PERIOD`           | 60    |
+| `KEY_SLASH`            | 61    |
+| `KEY_BACKSLASH`        | 62    |
+| `KEY_MINUS`            | 63    |
+| `KEY_EQUAL`            | 64    |
+| `KEY_ENTER`            | 65    |
+| `KEY_SPACE`            | 66    |
+| `KEY_BACKSPACE`        | 67    |
+| `KEY_TAB`              | 68    |
+| `KEY_CAPSLOCK`         | 69    |
+| `KEY_NUMLOCK`          | 70    |
+| `KEY_ESCAPE`           | 71    |
+| `KEY_SCROLLLOCK`       | 72    |
+| `KEY_INSERT`           | 73    |
+| `KEY_DELETE`           | 74    |
+| `KEY_HOME`             | 75    |
+| `KEY_END`              | 76    |
+| `KEY_PAGEUP`           | 77    |
+| `KEY_PAGEDOWN`         | 78    |
+| `KEY_BREAK`            | 79    |
+| `KEY_LSHIFT`           | 80    |
+| `KEY_RSHIFT`           | 81    |
+| `KEY_LALT`             | 82    |
+| `KEY_RALT`             | 83    |
+| `KEY_LCONTROL`         | 84    |
+| `KEY_RCONTROL`         | 85    |
+| `KEY_LWIN`             | 86    |
+| `KEY_RWIN`             | 87    |
+| `KEY_APP`              | 88    |
+| `KEY_UP`               | 89    |
+| `KEY_LEFT`             | 90    |
+| `KEY_DOWN`             | 91    |
+| `KEY_RIGHT`            | 92    |
+| `KEY_F1`               | 93    |
+| `KEY_F2`               | 94    |
+| `KEY_F3`               | 95    |
+| `KEY_F4`               | 96    |
+| `KEY_F5`               | 97    |
+| `KEY_F6`               | 98    |
+| `KEY_F7`               | 99    |
+| `KEY_F8`               | 100   |
+| `KEY_F9`               | 101   |
+| `KEY_F10`              | 102   |
+| `KEY_F11`              | 103   |
+| `KEY_F12`              | 104   |
+| `KEY_F13`              | 146   |
+| `KEY_F14`              | 147   |
+| `KEY_F15`              | 148   |
+| `KEY_F16`              | 149   |
+| `KEY_F17`              | 150   |
+| `KEY_F18`              | 151   |
+| `KEY_F19`              | 152   |
+| `KEY_F20`              | 153   |
+| `KEY_F21`              | 154   |
+| `KEY_F22`              | 155   |
+| `KEY_F23`              | 156   |
+| `KEY_F24`              | 157   |
+| `KEY_CAPSLOCKTOGGLE`   | 105   |
+| `KEY_NUMLOCKTOGGLE`    | 106   |
+| `KEY_SCROLLLOCKTOGGLE` | 107   |
+| `KEY_MOUSE1`           | 314   |
+| `KEY_MOUSE2`           | 315   |
+| `KEY_MOUSE3`           | 316   |
+| `KEY_MOUSE4`           | 317   |
+| `KEY_MOUSE5`           | 318   |
+| `KEY_MWHEELUP`         | 319   |
+| `KEY_MWHEELDOWN`       | 320   |
 
 #### Enum.FontCreate
 
@@ -2582,8 +2609,8 @@ and manual per-color edits via the theme color picker.
 | `MenuThemePicker`    | 18    |
 | `MenuLabel`          | 19    |
 | `MenuCustomBind`     | 22    |
-| `MenuTypesCount`     | 25    |
-| `MenuTypeInvalid`    | 26    |
+| `MenuTypesCount`     | 31    |
+| `MenuTypeInvalid`    | 32    |
 
 #### Enum.GroupSide
 
@@ -3088,7 +3115,10 @@ and manual per-color edits via the theme color picker.
 | `MODIFIER_EVENT_ON_FOW_TEAM_CHANGED`                           | 369   |
 | `MODIFIER_PROPERTY_SUPPRESS_ATTACK_PROCS`                      | 370   |
 | `MODIFIER_EVENT_ON_ABILITY_TOGGLED`                            | 371   |
-| `MODIFIER_FUNCTION_LAST`                                       | 417   |
+| `MODIFIER_PROPERTY_RESTORATION_AMPLIFICATION`                  | 383   |
+| `MODIFIER_PROPERTY_RESTORATION_AMPLIFICATION_UNIQUE`           | 384   |
+| `MODIFIER_PROPERTY_HEAL_AMPLIFY_PERCENTAGE_SOURCE_UNIQUE`      | 385   |
+| `MODIFIER_FUNCTION_LAST`                                       | 419   |
 | `MODIFIER_FUNCTION_INVALID`                                    | 65535 |
 
 #### Enum.DrunkenBrawlerState
@@ -3422,16 +3452,16 @@ Table to work with Menu.
 
 `Menu.Find(firstTabName, sectionName, secondTabName, thirdTabName, groupTabName, widgetName, attachmentName, widgetInGearName):` [**`CMenuSwitch`**](https://uczone.gitbook.io/api-v2.0/cheats-types-and-callbacks/classes/widgets/cmenuswitch.md) | [**`CMenuBind`**](https://uczone.gitbook.io/api-v2.0/cheats-types-and-callbacks/classes/widgets/cmenubind.md) | [**`CMenuSliderFloat`**](https://uczone.gitbook.io/api-v2.0/cheats-types-and-callbacks/classes/widgets/cmenusliderfloat.md) | [**`CMenuSliderInt`**](https://uczone.gitbook.io/api-v2.0/cheats-types-and-callbacks/classes/widgets/cmenusliderint.md) | [**`CMenuColorPicker`**](https://uczone.gitbook.io/api-v2.0/cheats-types-and-callbacks/classes/widgets/cmenucolorpicker.md) | [**`CMenuComboBox`**](https://uczone.gitbook.io/api-v2.0/cheats-types-and-callbacks/classes/widgets/cmenucombobox.md) | [**`CMenuButton`**](https://uczone.gitbook.io/api-v2.0/cheats-types-and-callbacks/classes/widgets/cmenubutton.md) | [**`CMenuMultiComboBox`**](https://uczone.gitbook.io/api-v2.0/cheats-types-and-callbacks/classes/widgets/cmenumulticombobox.md) | [**`CMenuMultiSelect`**](https://uczone.gitbook.io/api-v2.0/cheats-types-and-callbacks/classes/widgets/cmenumultiselect.md) | [**`CMenuInputBox`**](https://uczone.gitbook.io/api-v2.0/cheats-types-and-callbacks/classes/widgets/cmenuinputbox.md) | [**`CMenuLabel`**](https://uczone.gitbook.io/api-v2.0/cheats-types-and-callbacks/classes/widgets/cmenulabel.md) | **`nil`**
 
-| Name                 | Type                                            | Description |
-| -------------------- | ----------------------------------------------- | ----------- |
-| **firstTabName**     | **`string`** |             |
-| **sectionName**      | **`string`** |             |
-| **secondTabName**    | **`string`** |             |
-| **thirdTabName**     | **`string`** |             |
-| **groupTabName**     | **`string`** |             |
-| **widgetName**       | **`string`** |             |
-| **attachmentName**   | **`string`** |             |
-| **widgetInGearName** | **`string`** |             |
+| Name                 | Type                                            | Description                                                 |
+| -------------------- | ----------------------------------------------- | ----------------------------------------------------------- |
+| **firstTabName**     | **`string`** |                                                             |
+| **sectionName**      | **`string`** |                                                             |
+| **secondTabName**    | **`string`** |                                                             |
+| **thirdTabName**     | **`string`** |                                                             |
+| **groupTabName**     | **`string`** |                                                             |
+| **widgetName**       | **`string`** |                                                             |
+| **attachmentName**   | **`string`** | Name of the gear, the color picker or the bind's own combo. |
+| **widgetInGearName** | **`string`** |                                                             |
 
 Returns menu item.
 
@@ -4201,7 +4231,7 @@ May be used for dynamic text customization or recolor.
 
 ##### CMenuSwitch:ToolTip(newText)
 
-`:ToolTip(newText):` **`string`**
+`:ToolTip(newText):` **`nil`**
 
 | Name        | Type                                            | Description |
 | ----------- | ----------------------------------------------- | ----------- |
@@ -4446,7 +4476,7 @@ May be used for dynamic text customization or recolor.
 
 ##### CMenuSliderFloat:ToolTip(newText)
 
-`:ToolTip(newText):` **`string`**
+`:ToolTip(newText):` **`nil`**
 
 | Name        | Type                                            | Description |
 | ----------- | ----------------------------------------------- | ----------- |
@@ -4691,7 +4721,7 @@ May be used for dynamic text customization or recolor.
 
 ##### CMenuSliderInt:ToolTip(newText)
 
-`:ToolTip(newText):` **`string`**
+`:ToolTip(newText):` **`nil`**
 
 | Name        | Type                                            | Description |
 | ----------- | ----------------------------------------------- | ----------- |
@@ -4924,7 +4954,7 @@ May be used for dynamic text customization or recolor.
 
 ##### CMenuButton:ToolTip(newText)
 
-`:ToolTip(newText):` **`string`**
+`:ToolTip(newText):` **`nil`**
 
 | Name        | Type                                            | Description |
 | ----------- | ----------------------------------------------- | ----------- |
@@ -5118,7 +5148,7 @@ May be used for dynamic text customization or recolor.
 
 ##### CMenuColorPicker:ToolTip(newText)
 
-`:ToolTip(newText):` **`string`**
+`:ToolTip(newText):` **`nil`**
 
 | Name        | Type                                            | Description |
 | ----------- | ----------------------------------------------- | ----------- |
@@ -5486,7 +5516,7 @@ Update the combo box values.
 
 ##### CMenuComboBox:Parent
 
-`:Parent():` [**`CMenuGroup`**](https://uczone.gitbook.io/api-v2.0/cheats-types-and-callbacks/classes/menu/cmenugroup.md) | [**`CMenuGearAttachment`**](https://uczone.gitbook.io/api-v2.0/cheats-types-and-callbacks/classes/widgets/cmenugearattachment.md)
+`:Parent():` [**`CMenuGroup`**](https://uczone.gitbook.io/api-v2.0/cheats-types-and-callbacks/classes/menu/cmenugroup.md) | [**`CMenuGearAttachment`**](https://uczone.gitbook.io/api-v2.0/cheats-types-and-callbacks/classes/widgets/cmenugearattachment.md) | [**`CMenuBind`**](https://uczone.gitbook.io/api-v2.0/cheats-types-and-callbacks/classes/widgets/cmenubind.md)
 
 Returns widget's parent.
 
@@ -5517,7 +5547,7 @@ May be used for dynamic text customization or recolor.
 
 ##### CMenuComboBox:ToolTip(newText)
 
-`:ToolTip(newText):` **`string`**
+`:ToolTip(newText):` **`nil`**
 
 | Name        | Type                                            | Description |
 | ----------- | ----------------------------------------------- | ----------- |
@@ -6051,7 +6081,7 @@ May be used for dynamic text customization or recolor.
 
 ##### CMenuInputBox:ToolTip(newText)
 
-`:ToolTip(newText):` **`string`**
+`:ToolTip(newText):` **`nil`**
 
 | Name        | Type                                            | Description |
 | ----------- | ----------------------------------------------- | ----------- |
@@ -6295,7 +6325,7 @@ May be used for dynamic text customization or recolor.
 
 ##### CMenuMultiComboBox:ToolTip(newText)
 
-`:ToolTip(newText):` **`string`**
+`:ToolTip(newText):` **`nil`**
 
 | Name        | Type                                            | Description |
 | ----------- | ----------------------------------------------- | ----------- |
@@ -6534,7 +6564,7 @@ Updates the multiselect values.
 
 ##### CMenuMultiSelect:OneItemSelection(newState)
 
-`:OneItemSelection(newState):` **`boolean`**
+`:OneItemSelection(newState):` **`nil`**
 
 | Name         | Type                                             | Description |
 | ------------ | ------------------------------------------------ | ----------- |
@@ -6549,7 +6579,7 @@ selected. Depends on the argument.
 
 ##### CMenuMultiSelect:DragAllowed(newState)
 
-`:DragAllowed(newState):` **`boolean`**
+`:DragAllowed(newState):` **`nil`**
 
 | Name         | Type                                             | Description |
 | ------------ | ------------------------------------------------ | ----------- |
@@ -6595,7 +6625,7 @@ May be used for dynamic text customization or recolor.
 
 ##### CMenuMultiSelect:ToolTip(newText)
 
-`:ToolTip(newText):` **`string`**
+`:ToolTip(newText):` **`nil`**
 
 | Name        | Type                                            | Description |
 | ----------- | ----------------------------------------------- | ----------- |
@@ -6860,7 +6890,7 @@ May be used for dynamic text customization or recolor.
 
 ##### CMenuBind:ToolTip(newText)
 
-`:ToolTip(newText):` **`string`**
+`:ToolTip(newText):` **`nil`**
 
 | Name        | Type                                            | Description |
 | ----------- | ----------------------------------------------- | ----------- |
@@ -6990,6 +7020,14 @@ Returns `true` when the key or both keys is pressed for the first time.
 Bind stores it's toggle state and switches it when the key is pressed. This method
 returns this state.
 
+##### CMenuBind:IsActive
+
+`:IsActive():` **`boolean`**
+
+Returns `true` when the bind's feature should run now, in the mode picked in its `Combo`:
+held for Hold, switched on for Toggle, always for Always, even without a key. Without
+such a combo it is `IsToggled` for a bind marked as a toggle with `Properties`, else `IsDown`.
+
 ##### CMenuBind:SetToggled
 
 `:SetToggled(value):` **`nil`**
@@ -7109,6 +7147,32 @@ Creates `CMenuColorPickerAttachment` and attaches it to the widget.
 
 Creates `CMenuGearAttachment` and attaches it to the widget.
 
+##### CMenuBind:Combo
+
+`:Combo(name, [items], [defaultValue]):` [**`CMenuComboBox`**](https://uczone.gitbook.io/api-v2.0/cheats-types-and-callbacks/classes/widgets/cmenucombobox.md)
+
+| Name                                                               | Type                                              | Description                                                                                  |
+| ------------------------------------------------------------------ | ------------------------------------------------- | -------------------------------------------------------------------------------------------- |
+| **name**                                                           | **`string`**   | Name of the combo in the config, in the search and for `Menu.Find`. The row doesn't show it. |
+| **items** **`[?]`**        | **`string[]`** | Your own list of modes. Other names than these three are yours to handle. `(default: nil)`   |
+| **defaultValue** **`[?]`** | **`integer`**  | Index of default item. (starts from 0) `(default: 0)`                                        |
+
+Creates the `CMenuComboBox` that picks how the bind works, on the bind's own row. A bind has one, another call replaces it.
+Without `items` it offers Hold, Toggle and Always, with Hold selected. These three names work by themselves when written exactly like this, also in your own list. Ask `IsActive` whether the feature should run.
+
+###### Example
+
+```lua
+local key = group:Bind("Key", Enum.ButtonCode.KEY_NONE)
+key:Combo("Bind Type")
+
+local function on_update()
+    if key:IsActive() then
+        -- the feature runs
+    end
+end
+```
+
 ##### CMenuBind:Properties
 
 `:Properties([name], [value], [markAsToggle]):` **`nil`**
@@ -7123,7 +7187,7 @@ Updates the properties of a widget for display in the bind list.
 
 ##### CMenuBind:ShowInBindIsland(newStatus)
 
-`:ShowInBindIsland(newStatus):` **`boolean`**
+`:ShowInBindIsland(newStatus):` **`nil`**
 
 | Name          | Type                                             | Description |
 | ------------- | ------------------------------------------------ | ----------- |
@@ -7137,7 +7201,7 @@ Gets or sets the visibility of the bind in the bind island.
 
 ##### CMenuBind:MouseBinding(newStatus)
 
-`:MouseBinding(newStatus):` **`boolean`**
+`:MouseBinding(newStatus):` **`nil`**
 
 | Name          | Type                                             | Description |
 | ------------- | ------------------------------------------------ | ----------- |
@@ -7158,7 +7222,7 @@ CMenuLabel metatable.
 
 ##### CMenuLabel:Name(newText)
 
-`:Name(newText):` **`string`**
+`:Name(newText):` **`nil`**
 
 | Name        | Type                                            | Description |
 | ----------- | ----------------------------------------------- | ----------- |
@@ -7203,7 +7267,7 @@ May be used for dynamic text customization or recolor.
 
 ##### CMenuLabel:ToolTip(newText)
 
-`:ToolTip(newText):` **`string`**
+`:ToolTip(newText):` **`nil`**
 
 | Name        | Type                                            | Description |
 | ----------- | ----------------------------------------------- | ----------- |
@@ -8976,13 +9040,13 @@ Returns all modifiers in cheat list.
 
 #### Modifiers.Contains
 
-`Modifiers.Contains(tree):` **`boolean`**
+`Modifiers.Contains(modifier):` **`boolean`**
 
-| Name     | Type                                                                                                                      | Description         |
-| -------- | ------------------------------------------------------------------------------------------------------------------------- | ------------------- |
-| **tree** | [**`CModifier`**](https://uczone.gitbook.io/api-v2.0/game-components/core/modifier.md) | Temp tree to check. |
+| Name         | Type                                                                                                                      | Description        |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------- | ------------------ |
+| **modifier** | [**`CModifier`**](https://uczone.gitbook.io/api-v2.0/game-components/core/modifier.md) | Modifier to check. |
 
-Checks if modifiers is in list.
+Checks if the modifier is in the list.
 
 ### 3.15. LinearProjectiles
 
@@ -9035,21 +9099,21 @@ Table to work with `CPlayer`. **`CPlayer`** extends **`CEntity`**
 
 `Player.PrepareUnitOrders(player, type, target, pos, ability, issuer, issuer_npc, [queue], [show_effects], [callback], [execute_fast], [identifier], [force_minimap]):` **`nil`**
 
-| Name                                                                 | Type                                                                                                                                                                                                                                 | Description                                                                                       |
-| -------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------- |
-| **player**                                                           | [**`CPlayer`**](https://uczone.gitbook.io/api-v2.0/game-components/core/player.md)                                                                                                                | The player issuing the order.                                                                     |
-| **type**                                                             | [**`Enum.UnitOrder`**](https://uczone.gitbook.io/https://uczone.gitbook.io/api-v2.0/cheats-types-and-callbacks/enums.md#enum.unitorder)                                                                                                       | The type of order to be issued.                                                                   |
-| **target**                                                           | [**`CEntity`**](https://uczone.gitbook.io/api-v2.0/game-components/core/entity.md) \| **`nil`**                                                                | The target entity, if applicable.                                                                 |
-| **pos**                                                              | [**`Vector`**](https://uczone.gitbook.io/api-v2.0/cheats-types-and-callbacks/classes/math/vector.md)                                                                                              | The positional coordinates for the order.                                                         |
-| **ability**                                                          | [**`CAbility`**](https://uczone.gitbook.io/api-v2.0/game-components/core/ability.md) \| **`nil`**                                                              | The ability for order.                                                                            |
-| **issuer**                                                           | [**`Enum.PlayerOrderIssuer`**](https://uczone.gitbook.io/https://uczone.gitbook.io/api-v2.0/cheats-types-and-callbacks/enums.md#enum.playerorderissuer)                                                                                       | The issuer capture mode.                                                                          |
-| **issuer_npc**                                                      | [**`CNPC`**](https://uczone.gitbook.io/api-v2.0/game-components/core/npc.md) \| [**`CNPC[]`**](https://uczone.gitbook.io/api-v2.0/game-components/core/npc.md) | The specific NPC or group of NPC that will issue the order.                                       |
-| **queue** **`[?]`**          | **`boolean`**                                                                                                                                                                                     | If true, the order will be added to the Dota cast queue. `(default: false)`                       |
-| **show_effects** **`[?]`**  | **`boolean`**                                                                                                                                                                                     | If true, visual effects will indicate the position of the order. `(default: false)`               |
-| **callback** **`[?]`**       | **`boolean`**                                                                                                                                                                                     | If true, the order will be pushed to the `OnPrepareUnitOrders` callback. `(default: false)`       |
-| **execute_fast** **`[?]`**  | **`boolean`**                                                                                                                                                                                     | If true, the order will bypass internal safety delays for immediate execution. `(default: false)` |
-| **identifier** **`[?]`**     | **`string`**                                                                                                                                                                                      | The identifier which will be passed to `OnPrepareUnitOrders` callback. `(default: nil)`           |
-| **force_minimap** **`[?]`** | **`boolean`**                                                                                                                                                                                     | If true, the order will be forced by the minimap if possible. `(default: true)`                   |
+| Name                                                                 | Type                                                                                                                                                                                                                                 | Description                                                                                                            |
+| -------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------- |
+| **player**                                                           | [**`CPlayer`**](https://uczone.gitbook.io/api-v2.0/game-components/core/player.md)                                                                                                                | The player issuing the order.                                                                                          |
+| **type**                                                             | [**`Enum.UnitOrder`**](https://uczone.gitbook.io/https://uczone.gitbook.io/api-v2.0/cheats-types-and-callbacks/enums.md#enum.unitorder)                                                                                                       | The type of order to be issued.                                                                                        |
+| **target**                                                           | [**`CEntity`**](https://uczone.gitbook.io/api-v2.0/game-components/core/entity.md) \| **`integer`** \| **`nil`**            | The target entity, if applicable. A number is sent as the target index, e.g. the slot for `DOTA_UNIT_ORDER_MOVE_ITEM`. |
+| **pos**                                                              | [**`Vector`**](https://uczone.gitbook.io/api-v2.0/cheats-types-and-callbacks/classes/math/vector.md)                                                                                              | The positional coordinates for the order.                                                                              |
+| **ability**                                                          | [**`CAbility`**](https://uczone.gitbook.io/api-v2.0/game-components/core/ability.md) \| **`integer`** \| **`nil`**          | The ability for order. A number is sent as the ability index, e.g. the item id for `DOTA_UNIT_ORDER_PURCHASE_ITEM`.    |
+| **issuer**                                                           | [**`Enum.PlayerOrderIssuer`**](https://uczone.gitbook.io/https://uczone.gitbook.io/api-v2.0/cheats-types-and-callbacks/enums.md#enum.playerorderissuer)                                                                                       | The issuer capture mode.                                                                                               |
+| **issuer_npc**                                                      | [**`CNPC`**](https://uczone.gitbook.io/api-v2.0/game-components/core/npc.md) \| [**`CNPC[]`**](https://uczone.gitbook.io/api-v2.0/game-components/core/npc.md) | The specific NPC or group of NPC that will issue the order.                                                            |
+| **queue** **`[?]`**          | **`boolean`**                                                                                                                                                                                     | If true, the order will be added to the Dota cast queue. `(default: false)`                                            |
+| **show_effects** **`[?]`**  | **`boolean`**                                                                                                                                                                                     | If true, visual effects will indicate the position of the order. `(default: false)`                                    |
+| **callback** **`[?]`**       | **`boolean`**                                                                                                                                                                                     | If true, the order will be pushed to the `OnPrepareUnitOrders` callback. `(default: false)`                            |
+| **execute_fast** **`[?]`**  | **`boolean`**                                                                                                                                                                                     | If true, the order will skip internal safety delays for immediate execution. `(default: false)`                        |
+| **identifier** **`[?]`**     | **`string`**                                                                                                                                                                                      | The identifier which will be passed to `OnPrepareUnitOrders` callback. `(default: nil)`                                |
+| **force_minimap** **`[?]`** | **`boolean`**                                                                                                                                                                                     | If true, the order will be forced by the minimap if possible. `(default: true)`                                        |
 
 Provides ability to execute such game actions as moving, attacking, or casting spells etc.
 
@@ -9057,14 +9121,14 @@ Provides ability to execute such game actions as moving, attacking, or casting s
 
 `Player.HoldPosition(player, issuer_npc, [queue], [push], [execute_fast], [identifier]):` **`nil`**
 
-| Name                                                                | Type                                                                                                                  | Description                                                                                       |
-| ------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
-| **player**                                                          | [**`CPlayer`**](https://uczone.gitbook.io/api-v2.0/game-components/core/player.md) | The player issuing the order.                                                                     |
-| **issuer_npc**                                                     | [**`CNPC`**](https://uczone.gitbook.io/api-v2.0/game-components/core/npc.md)       | The specific NPC that will issue the order.                                                       |
-| **queue** **`[?]`**         | **`boolean`**                                                                      | If true, the order will be added to the Dota cast queue. `(default: false)`                       |
-| **push** **`[?]`**          | **`boolean`**                                                                      | If true, the order will be pushed to the OnPrepareUnitOrders callback. `(default: false)`         |
-| **execute_fast** **`[?]`** | **`boolean`**                                                                      | If true, the order will bypass internal safety delays for immediate execution. `(default: false)` |
-| **identifier** **`[?]`**    | **`string`**                                                                       | The identifier which will be passed to `OnPrepareUnitOrders` callback. `(default: nil)`           |
+| Name                                                                | Type                                                                                                                  | Description                                                                                     |
+| ------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| **player**                                                          | [**`CPlayer`**](https://uczone.gitbook.io/api-v2.0/game-components/core/player.md) | The player issuing the order.                                                                   |
+| **issuer_npc**                                                     | [**`CNPC`**](https://uczone.gitbook.io/api-v2.0/game-components/core/npc.md)       | The specific NPC that will issue the order.                                                     |
+| **queue** **`[?]`**         | **`boolean`**                                                                      | If true, the order will be added to the Dota cast queue. `(default: false)`                     |
+| **push** **`[?]`**          | **`boolean`**                                                                      | If true, the order will be pushed to the OnPrepareUnitOrders callback. `(default: false)`       |
+| **execute_fast** **`[?]`** | **`boolean`**                                                                      | If true, the order will skip internal safety delays for immediate execution. `(default: false)` |
+| **identifier** **`[?]`**    | **`string`**                                                                       | The identifier which will be passed to `OnPrepareUnitOrders` callback. `(default: nil)`         |
 
 Sends the hold position action.
 
@@ -9072,16 +9136,16 @@ Sends the hold position action.
 
 `Player.AttackTarget(player, issuer_npc, target, [queue], [push], [execute_fast], [identifier], [force_minimap]):` **`nil`**
 
-| Name                                                                 | Type                                                                                                                  | Description                                                                                       |
-| -------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
-| **player**                                                           | [**`CPlayer`**](https://uczone.gitbook.io/api-v2.0/game-components/core/player.md) | The player issuing the order.                                                                     |
-| **issuer_npc**                                                      | [**`CNPC`**](https://uczone.gitbook.io/api-v2.0/game-components/core/npc.md)       | The specific NPC that will issue the order.                                                       |
-| **target**                                                           | [**`CNPC`**](https://uczone.gitbook.io/api-v2.0/game-components/core/npc.md)       | The target NPC.                                                                                   |
-| **queue** **`[?]`**          | **`boolean`**                                                                      | If true, the order will be added to the Dota cast queue. `(default: false)`                       |
-| **push** **`[?]`**           | **`boolean`**                                                                      | If true, the order will be pushed to the OnPrepareUnitOrders callback. `(default: false)`         |
-| **execute_fast** **`[?]`**  | **`boolean`**                                                                      | If true, the order will bypass internal safety delays for immediate execution. `(default: false)` |
-| **identifier** **`[?]`**     | **`string`**                                                                       | The identifier which will be passed to `OnPrepareUnitOrders` callback. `(default: nil)`           |
-| **force_minimap** **`[?]`** | **`boolean`**                                                                      | If true, the order will be forced by the minimap if possible. `(default: true)`                   |
+| Name                                                                 | Type                                                                                                                  | Description                                                                                     |
+| -------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| **player**                                                           | [**`CPlayer`**](https://uczone.gitbook.io/api-v2.0/game-components/core/player.md) | The player issuing the order.                                                                   |
+| **issuer_npc**                                                      | [**`CNPC`**](https://uczone.gitbook.io/api-v2.0/game-components/core/npc.md)       | The specific NPC that will issue the order.                                                     |
+| **target**                                                           | [**`CNPC`**](https://uczone.gitbook.io/api-v2.0/game-components/core/npc.md)       | The target NPC.                                                                                 |
+| **queue** **`[?]`**          | **`boolean`**                                                                      | If true, the order will be added to the Dota cast queue. `(default: false)`                     |
+| **push** **`[?]`**           | **`boolean`**                                                                      | If true, the order will be pushed to the OnPrepareUnitOrders callback. `(default: false)`       |
+| **execute_fast** **`[?]`**  | **`boolean`**                                                                      | If true, the order will skip internal safety delays for immediate execution. `(default: false)` |
+| **identifier** **`[?]`**     | **`string`**                                                                       | The identifier which will be passed to `OnPrepareUnitOrders` callback. `(default: nil)`         |
+| **force_minimap** **`[?]`** | **`boolean`**                                                                      | If true, the order will be forced by the minimap if possible. `(default: true)`                 |
 
 Sends the attack target position.
 
@@ -9170,7 +9234,7 @@ Returns table with `CItem`s available in the neutral stash.
 
 #### Player.GetTeamPlayer
 
-`Player.GetTeamPlayer(player, [output]):` **`{reliable_gold:integer, unreliable_gold:integer, starting_position:integer, totalearned_gold:integer, totalearned_xp:integer, shared_gold:integer, hero_kill_gold:integer, creep_kill_gold:integer, neutral_kill_gold:integer, courier_gold:integer, bounty_gold:integer, roshan_gold:integer, building_gold:integer, other_gold:integer, comeback_gold:integer, experimental_gold:integer, experimental2_gold:integer, creepdeny_gold:integer, tp_scrolls_purchased:integer, custom_stats:number, income_gold:integer, ward_kill_gold:integer, ability_gold:integer, networth:integer, deny_count:integer, lasthit_count:integer, lasthit_streak:integer, lasthit_multikill:integer, nearby_creep_death_count:integer, claimed_deny_count:integer, claimed_miss_count:integer, miss_count:integer, possible_hero_selection:integer, meta_level:integer, meta_experience:integer, meta_experience_awarded:integer, buyback_cooldown_time:number, buyback_gold_limit_time:number, buyback_cost_time:number, custom_buyback_cooldown:number, stuns:number, healing:number, tower_Kills:integer, roshan_kills:integer, camera_target:CEntity, override_selection_entity:CEntity, observer_wards_placed:integer, sentry_wards_placed:integer, creeps_stacked:integer, camps_stacked:integer, rune_pickups:integer, gold_spent_on_support:integer, hero_damage:integer, wards_purchased:integer, wards_destroyed:integer, commands_issued:integer, gold_spent_on_consumables:integer, gold_spent_on_items:integer, gold_spent_on_buybacks:integer, gold_lost_to_death:integer, is_new_player:boolean, is_guide_player:boolean, acquired_madstone:integer, current_madstone:integer, possible_hero_facet_selection:integer}`**
+`Player.GetTeamPlayer(player, [output]):` **`{reliable_gold:integer, unreliable_gold:integer, starting_position:integer, totalearned_gold:integer, totalearned_xp:integer, shared_gold:integer, hero_kill_gold:integer, creep_kill_gold:integer, neutral_kill_gold:integer, courier_gold:integer, bounty_gold:integer, roshan_gold:integer, building_gold:integer, other_gold:integer, comeback_gold:integer, experimental_gold:integer, experimental2_gold:integer, creepdeny_gold:integer, tp_scrolls_purchased:integer, custom_stats:number, income_gold:integer, ward_kill_gold:integer, ability_gold:integer, networth:integer, deny_count:integer, lasthit_count:integer, lasthit_streak:integer, lasthit_multikill:integer, nearby_creep_death_count:integer, claimed_deny_count:integer, claimed_miss_count:integer, miss_count:integer, possible_hero_selection:integer, buyback_cooldown_time:number, buyback_gold_limit_time:number, buyback_cost_time:number, custom_buyback_cooldown:number, stuns:number, healing:number, tower_Kills:integer, roshan_kills:integer, camera_target:CEntity`** | **`nil, override_selection_entity:CEntity`** | **`nil, observer_wards_placed:integer, sentry_wards_placed:integer, creeps_stacked:integer, camps_stacked:integer, rune_pickups:integer, gold_spent_on_support:integer, hero_damage:number, wards_purchased:integer, wards_destroyed:integer, commands_issued:integer, gold_spent_on_consumables:integer, gold_spent_on_items:integer, gold_spent_on_buybacks:integer, gold_lost_to_death:integer, is_new_player:boolean, is_guide_player:boolean, acquired_madstone:integer, current_madstone:integer, possible_hero_facet_selection:integer}`**
 
 | Name                                                         | Type                                                                                                                  | Description                                                                         |
 | ------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
@@ -9198,6 +9262,18 @@ Returns info about player's neutral items
 | **player** | [**`CPlayer`**](https://uczone.gitbook.io/api-v2.0/game-components/core/player.md) | The target player. |
 
 Returns the player mute status.
+
+#### Player.GetControlGroup
+
+`Player.GetControlGroup(player, group):` **`{unit_name: string, unit_label: string, unit_label_index: integer, entity: CEntity`** | **`nil, is_illusion: boolean, illusion_label: string}[]`**
+
+| Name       | Type                                                                                                                  | Description                       |
+| ---------- | --------------------------------------------------------------------------------------------------------------------- | --------------------------------- |
+| **player** | [**`CPlayer`**](https://uczone.gitbook.io/api-v2.0/game-components/core/player.md) | The target player.                |
+| **group**  | **`integer`**                                                                      | Control group index, from 0 to 9. |
+
+Returns the units stored in a control group of the player, in stored order. A unit that no
+longer exists has no `entity`. Returns an empty table for an index out of range.
 
 #### Player.GetSelectedUnits
 
@@ -9239,7 +9315,7 @@ Clears player selection.
 | **player** | [**`CPlayer`**](https://uczone.gitbook.io/api-v2.0/game-components/core/player.md) | The target player. |
 
 Returns the player's quick-buy state: the mark-for-buy and buyback-protection flags and the
-quick-buy item slots. Returns nil when the player has no pawn or no team data.
+quick-buy item slots. Returns nil when the player has no hero or no team data.
 
 #### Player.GetCourierControllerInfo
 
@@ -9907,6 +9983,16 @@ return {
 }
 ```
 
+#### Entity.GetAbsRotation
+
+`Entity.GetAbsRotation(entity):` [**`Angle`**](https://uczone.gitbook.io/api-v2.0/cheats-types-and-callbacks/classes/math/angle.md)
+
+| Name       | Type                                                                                                                  | Description |
+| ---------- | --------------------------------------------------------------------------------------------------------------------- | ----------- |
+| **entity** | [**`CEntity`**](https://uczone.gitbook.io/api-v2.0/game-components/core/entity.md) |             |
+
+Returns the entity's rotation in the world. `Entity.GetRotation` returns the networked one.
+
 #### Entity.GetAbsOriginXYZ
 
 `Entity.GetAbsOriginXYZ(entity):` **`number`**, **`number`**, **`number`**
@@ -10125,11 +10211,24 @@ end
 
 Returns `true` if entity is controllable by player.
 
+#### Entity.GetRoshanEntityIndex
+
+`Entity.GetRoshanEntityIndex():` **`integer`**
+
+Returns Roshan's entity index, or `-1` while Roshan is dead.
+
 #### Entity.GetRoshanHealth
 
 `Entity.GetRoshanHealth():` **`integer`**
 
 Returns Roshan's health. Onyly works in unsafe mode.
+
+#### Entity.GetTormentorHealth
+
+`Entity.GetTormentorHealth():` **`integer`**
+
+Returns Tormentor's current health as tracked by the info screen, or `0` while it is
+unknown (no damage seen yet, or the Tormentor is dead). Only works in unsafe mode.
 
 #### Entity.GetForwardPosition
 
@@ -10141,6 +10240,27 @@ Returns Roshan's health. Onyly works in unsafe mode.
 | **distance** | **`number`**                                                                       | distance to move forward |
 
 Returns position in front of entity or (0,0,0) if entity is invalid.
+
+#### Entity.SetScale
+
+`Entity.SetScale(entity, scale):` **`nil`**
+
+| Name       | Type                                                                                                                  | Description |
+| ---------- | --------------------------------------------------------------------------------------------------------------------- | ----------- |
+| **entity** | [**`CEntity`**](https://uczone.gitbook.io/api-v2.0/game-components/core/entity.md) |             |
+| **scale**  | **`number`**                                                                       |             |
+
+Sets the entity's model scale on this client only. `1.0` is the model's own size.
+
+#### Entity.GetModel
+
+`Entity.GetModel(entity):` **`string`** | **`nil`**
+
+| Name       | Type                                                                                                                  | Description |
+| ---------- | --------------------------------------------------------------------------------------------------------------------- | ----------- |
+| **entity** | [**`CEntity`**](https://uczone.gitbook.io/api-v2.0/game-components/core/entity.md) |             |
+
+Returns the path of the entity's model file, e.g. `models/heroes/axe/axe.vmdl`.
 
 #### Entity.GetClassID
 
@@ -10816,6 +10936,16 @@ Returns the number of attacks per second that the `CNPC` can deal.
 
 Returns the amount of time needed for the `CNPC` to perform an attack.
 
+#### NPC.GetLastAttackTime
+
+`NPC.GetLastAttackTime(npc):` **`number`**
+
+| Name    | Type                                                                                                            | Description |
+| ------- | --------------------------------------------------------------------------------------------------------------- | ----------- |
+| **npc** | [**`CNPC`**](https://uczone.gitbook.io/api-v2.0/game-components/core/npc.md) | target npc  |
+
+Returns the game time of the `CNPC`'s last attack point. The value includes the sub-tick fraction of the attack cadence.
+
 #### NPC.GetAttackSpeed
 
 `NPC.GetAttackSpeed(npc, [ignore_temp_attack_speed]):` **`number`**
@@ -11157,7 +11287,7 @@ Returns the mana regeneration rate of the `CNPC`.
 | ------- | --------------------------------------------------------------------------------------------------------------- | ----------- |
 | **npc** | [**`CNPC`**](https://uczone.gitbook.io/api-v2.0/game-components/core/npc.md) | target npc  |
 
-Returns the health regeneration rate of the `CNPC`.
+Returns signed HP per second as shown on the healthbar, including health drain.
 
 #### NPC.CalculateHealthRegen
 
@@ -11328,6 +11458,62 @@ Returns the attachment position of the `CNPC` by the specified index.
 
 Returns the attachment index of the `CNPC` by the name.
 
+#### NPC.EvaluateAttachmentEmulated
+
+`NPC.EvaluateAttachmentEmulated(npc, name, activity, seq_variant, cycle):` [**`Vector`**](https://uczone.gitbook.io/api-v2.0/cheats-types-and-callbacks/classes/math/vector.md) | **`nil`**
+
+| Name             | Type                                                                                                            | Description                                      |
+| ---------------- | --------------------------------------------------------------------------------------------------------------- | ------------------------------------------------ |
+| **npc**          | [**`CNPC`**](https://uczone.gitbook.io/api-v2.0/game-components/core/npc.md) | target npc                                       |
+| **name**         | **`string`**                                                                 | attachment name (e.g. "attach_attack1")         |
+| **activity**     | **`number`**                                                                 | GameActivity int (e.g. 1503 = ACT_DOTA_ATTACK) |
+| **seq_variant** | **`number`**                                                                 | sequence variant index (usually 0)               |
+| **cycle**        | **`number`**                                                                 | sequence cycle 0..1                              |
+
+Returns the world-space position of the attachment `name` on the `CNPC`, evaluated for the
+given animation activity, sequence variant and cycle. The NPC's current animation is not changed.
+If no sequence matches the activity and variant, the position of the attachment in the current
+pose is returned.
+
+#### NPC.PredictAttack
+
+`NPC.PredictAttack(attacker, target, opts):` **`table`** | **`nil`**
+
+| Name         | Type                                                                                                            | Description                                                                                                                                                                                                                   |
+| ------------ | --------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **attacker** | [**`CNPC`**](https://uczone.gitbook.io/api-v2.0/game-components/core/npc.md) | attacking npc                                                                                                                                                                                                                 |
+| **target**   | [**`CNPC`**](https://uczone.gitbook.io/api-v2.0/game-components/core/npc.md) | target npc                                                                                                                                                                                                                    |
+| **opts**     | **`table`** \| **`nil`**                  | optional: `target_vel` (Vector, u/s; default: facing * move speed while the target runs, else zero), `activity`, `sequence_variant`, `castpoint`, `playback_rate`, `start_tick`, `force_new` (ignore the windup in progress) |
+
+Predicts when and where an attack of `attacker` on `target` launches and lands. Works for
+heroes, creeps and towers, melee and ranged. For an attack that already started the timing
+comes from its tracked windup, otherwise a new attack starting now is predicted.
+
+#### NPC.PredictProjectileHit
+
+`NPC.PredictProjectileHit(proj_pos, proj_speed, target, target_vel, current_tick):` **`table`** | **`nil`**
+
+| Name              | Type                                                                                                                                                                                    | Description                                                                             |
+| ----------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
+| **proj_pos**     | [**`Vector`**](https://uczone.gitbook.io/api-v2.0/cheats-types-and-callbacks/classes/math/vector.md)                                                 | projectile world position                                                               |
+| **proj_speed**   | **`integer`**                                                                                                                                        | projectile speed in u/s                                                                 |
+| **target**        | [**`CNPC`**](https://uczone.gitbook.io/api-v2.0/game-components/core/npc.md)                                                                         | target npc                                                                              |
+| **target_vel**   | [**`Vector`**](https://uczone.gitbook.io/api-v2.0/cheats-types-and-callbacks/classes/math/vector.md) \| **`nil`** | target velocity in u/s (default: facing * move speed while the target runs, else zero) |
+| **current_tick** | **`integer`** \| **`nil`**                                                                                        | tick `proj_pos` belongs to (default: current tick)                                      |
+
+Predicts when and where a homing attack projectile already in flight lands.
+
+#### NPC.GetAttackClockState
+
+`NPC.GetAttackClockState(npc):` **`{in_windup:boolean, start_tick:integer, launch_tick:integer, lost_to_last_tick:number, lost_timestamp:number, arm_timestamp:number, arm_duration:number}`** | **`nil`**
+
+| Name    | Type                                                                                                            | Description |
+| ------- | --------------------------------------------------------------------------------------------------------------- | ----------- |
+| **npc** | [**`CNPC`**](https://uczone.gitbook.io/api-v2.0/game-components/core/npc.md) | target npc  |
+
+Returns the attack clock tracked for an npc: its windup in progress and the time its last
+launch carries into the next attack.
+
 #### NPC.GetBountyXP
 
 `NPC.GetBountyXP(npc):` **`integer`**
@@ -11448,6 +11634,26 @@ Returns sequence duration of the npc with the specified sequence index.
 
 Returns the seconds per attack of the npc.
 
+#### NPC.GetSequence
+
+`NPC.GetSequence(npc, sequenceVariant, activity):` **`integer`**
+
+| Name                | Type                                                                                                            | Description                                                  |
+| ------------------- | --------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------ |
+| **npc**             | [**`CNPC`**](https://uczone.gitbook.io/api-v2.0/game-components/core/npc.md) | target npc                                                   |
+| **sequenceVariant** | **`integer`**                                                                | 0 by default (most heroes)                                   |
+| **activity**        | **`integer`**                                                                | GameActivity enum (e.g. Enum.GameActivity.ACT_DOTA_ATTACK) |
+
+Returns the sequence (HSequence) the NPC plays for the given activity and sequence variant. The
+lookup uses the activity, not the NPC's current animation.
+
+##### Example
+
+```lua
+local seq = NPC.GetSequence(npc, 0, Enum.GameActivity.ACT_DOTA_ATTACK)
+local dur = NPC.SequenceDuration(npc, seq)
+```
+
 #### NPC.GetBarriers
 
 `NPC.GetBarriers(npc):` **`{physical:{total:number, current:number}, magic:{total:number, current:number}, all:{total:number, current:number}}`** | **`nil`**
@@ -11497,6 +11703,56 @@ Sets the `CNPC` glow effect.
 | **b**   | **`integer`**                                                                | b factor        |
 
 Sets the `CNPC` model color.
+
+#### NPC.SetOccludedOutline
+
+`NPC.SetOccludedOutline(npc, enabled, [color]):` **`nil`**
+
+| Name                                                        | Type                                                                                                                             | Description                                             |
+| ----------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------- |
+| **npc**                                                     | [**`CNPC`**](https://uczone.gitbook.io/api-v2.0/game-components/core/npc.md)                  | The target NPC.                                         |
+| **enabled**                                                 | **`boolean`**                                                                                 | Whether the outline should be drawn.                    |
+| **color** **`[?]`** | [**`Color`**](https://uczone.gitbook.io/api-v2.0/cheats-types-and-callbacks/classes/color.md) | Outline color. Omit to use the game's ally/enemy color. |
+
+Forces the native occluded silhouette outline on the `CNPC` (the same outline the game
+draws for heroes behind trees/buildings). Works on any unit and does not depend on the
+in-game "outline occluded heroes" setting; other units keep following that setting.
+Stays enabled until disabled or until the unit is removed.
+
+#### NPC.HasOccludedOutline
+
+`NPC.HasOccludedOutline(npc):` **`boolean`**
+
+| Name    | Type                                                                                                            | Description     |
+| ------- | --------------------------------------------------------------------------------------------------------------- | --------------- |
+| **npc** | [**`CNPC`**](https://uczone.gitbook.io/api-v2.0/game-components/core/npc.md) | The target NPC. |
+
+Returns `true` if the occluded silhouette outline was forced on the `CNPC` with
+`NPC.SetOccludedOutline`.
+
+#### NPC.SetOccludedOutlineAlwaysVisible
+
+`NPC.SetOccludedOutlineAlwaysVisible(npc, enabled):` **`boolean`**
+
+| Name        | Type                                                                                                            | Description     |
+| ----------- | --------------------------------------------------------------------------------------------------------------- | --------------- |
+| **npc**     | [**`CNPC`**](https://uczone.gitbook.io/api-v2.0/game-components/core/npc.md) | The target NPC. |
+| **enabled** | **`boolean`**                                                                |                 |
+
+Makes the occluded silhouette outline of the `CNPC` visible in plain sight too, not only
+behind obstacles. Per unit: other outlined units keep the default behaviour. The unit
+must be outlined with `NPC.SetOccludedOutline` first. DX11 only.
+
+#### NPC.IsOccludedOutlineAlwaysVisible
+
+`NPC.IsOccludedOutlineAlwaysVisible(npc):` **`boolean`**
+
+| Name    | Type                                                                                                            | Description     |
+| ------- | --------------------------------------------------------------------------------------------------------------- | --------------- |
+| **npc** | [**`CNPC`**](https://uczone.gitbook.io/api-v2.0/game-components/core/npc.md) | The target NPC. |
+
+Returns `true` if the occluded silhouette outline of the `CNPC` is drawn in plain sight
+too (see `NPC.SetOccludedOutlineAlwaysVisible`).
 
 #### NPC.IsInRangeOfShop
 
@@ -12057,6 +12313,21 @@ Gets the cast delay modifier of this Ability.
 
 Returns `true` if the ability is currently castable. Checks for mana cost, cooldown, level,
 and slot for items.
+
+#### Ability.CastFilterResultTarget
+
+`Ability.CastFilterResultTarget(ability, target):` **`integer`** | **`nil`**
+
+| Name        | Type                                                                                                                    | Description |
+| ----------- | ----------------------------------------------------------------------------------------------------------------------- | ----------- |
+| **ability** | [**`CAbility`**](https://uczone.gitbook.io/api-v2.0/game-components/core/ability.md) |             |
+| **target**  | [**`CNPC`**](https://uczone.gitbook.io/api-v2.0/game-components/core/npc.md)         |             |
+
+Runs the game's own target check for the ability or item, the same one the client runs
+before sending a cast order.
+Result is a UnitFilterResult value: `0` means the target can be cast on; for example `1`
+friendly team, `3` hero, `9` ancient, `15` dead, `18` invulnerable, `23` ability-specific
+reason.
 
 #### Ability.IsChannelling
 
@@ -13070,6 +13341,8 @@ Add item to quick buy list.
 Run a JS script in the panorama context. Return `true` if the script was executed
 successfully. [JS
 documentation](https://developer.valvesoftware.com/wiki/Dota_2_Workshop_Tools/Panorama/Javascript)
+Works only in callbacks (main thread). While the script is loading and in `OnScriptsLoaded`
+it does nothing and returns `false`.
 
 ##### Example
 
@@ -13086,7 +13359,8 @@ Engine.RunScript("$.Msg('Hello from Lua!')");
 | ----------- | ----------------------------------------------- | ----------------------- |
 | **command** | **`string`** | The command to execute. |
 
-Execute a console command.
+Execute a console command. Works only in callbacks (main thread). While the script is
+loading and in `OnScriptsLoaded` it does nothing.
 
 ##### Example
 
@@ -13239,8 +13513,8 @@ Returns the current MMR.
 `Engine.GetMMRV2():` **`integer`**
 
 Returns the current MMR. Works better than `Engine.GetMMR`.
-Must be called from the game thread. Ex: OnNetUpdateEx, OnGCMessage, not OnFrame or on
-initialization.
+Works only on the game thread, for example in OnFrame or OnNetUpdateEx. Returns 0 while
+scripts are loading, and until the game has received the rank.
 
 #### Engine.ReloadScriptSystem
 
@@ -13534,19 +13808,31 @@ Returns current lobby id.
 
 #### GameRules.GetGoodGlyphCD
 
-Could be less than current game time if glyph is already available.
+Times are game times and could be less than current game time when inactive. Glyph is usable when charges > 0 and use_cd has passed.
 
-`GameRules.GetGoodGlyphCD():` **`number`**
+`GameRules.GetGoodGlyphCD():` **`number`**, **`number`**, **`integer`**
 
-Returns game time when next radiant glyph will be available.
+Returns radiant glyph timers and current charges.
+
+##### Example
+
+```lua
+local cd, use_cd, charges = GameRules.GetGoodGlyphCD()
+```
 
 #### GameRules.GetBadGlyphCD
 
-Could be less than current game time if glyph is already available.
+Times are game times and could be less than current game time when inactive. Glyph is usable when charges > 0 and use_cd has passed.
 
-`GameRules.GetBadGlyphCD():` **`number`**
+`GameRules.GetBadGlyphCD():` **`number`**, **`number`**, **`integer`**
 
-Returns game time when next dire glyph will be available.
+Returns dire glyph timers and current charges.
+
+##### Example
+
+```lua
+local cd, use_cd, charges = GameRules.GetBadGlyphCD()
+```
 
 #### GameRules.GetGoodScanCD
 
@@ -13656,11 +13942,43 @@ Returns the actual DOTA in-game clock time.
 
 Returns CSODOTALobby protobuf object as JSON string.
 
+#### GameRules.GetLobbyParties
+
+`GameRules.GetLobbyParties([output]):` **`table<integer, integer>`** | **`nil`**
+
+| Name                                                         | Type                                           | Description                                                                         |
+| ------------------------------------------------------------ | ---------------------------------------------- | ----------------------------------------------------------------------------------- |
+| **output** **`[?]`** | **`table`** | Optional reusable table to populate instead of creating a new one. `(default: nil)` |
+
+Returns per-player lobby party ids keyed by player_id (0..9), or `nil` when lobby data is unavailable.
+
 #### GameRules.GetBannedHeroes
 
 `GameRules.GetBannedHeroes():` **`table<integer, integer>`** | **`nil`**
 
 Returns the banned hero ids as a zero-based table with one entry per player id (0 to 23). Each value is the id of the hero banned in that slot.
+
+#### GameRules.GetRoshanSpawnInfo
+
+`GameRules.GetRoshanSpawnInfo([output]):` **`{phase_start_time:number, phase_end_time:number, aegis_item:CEntity`** | **`nil, aegis_holder:CEntity`** | **`nil, aegis_holder_hero_id:integer}`** | **`nil`**
+
+| Name                                                         | Type                                           | Description                                                                         |
+| ------------------------------------------------------------ | ---------------------------------------------- | ----------------------------------------------------------------------------------- |
+| **output** **`[?]`** | **`table`** | Optional reusable table to populate instead of creating a new one. `(default: nil)` |
+
+Returns Roshan's spawn state as networked to the local player's team, or `nil` when
+the team data is not available.
+
+#### GameRules.GetTormentorSpawnInfo
+
+`GameRules.GetTormentorSpawnInfo([output]):` **`{phase_start_time:number, phase_end_time:number}`** | **`nil`**
+
+| Name                                                         | Type                                           | Description                                                                         |
+| ------------------------------------------------------------ | ---------------------------------------------- | ----------------------------------------------------------------------------------- |
+| **output** **`[?]`** | **`table`** | Optional reusable table to populate instead of creating a new one. `(default: nil)` |
+
+Returns Tormentor's spawn state from the game rules, or `nil` when the game rules are
+not available. `phase_end_time` is `0` while the Tormentor is alive.
 
 #### GameRules.GetStateTransitionTime
 
@@ -13856,6 +14174,13 @@ Table to work with input system.
 `Input.GetWorldCursorPos():` [**`Vector`**](https://uczone.gitbook.io/api-v2.0/cheats-types-and-callbacks/classes/math/vector.md)
 
 Returns world cursor position.
+
+#### Input.GetEntityUnderCursor
+
+`Input.GetEntityUnderCursor():` [**`CEntity`**](https://uczone.gitbook.io/api-v2.0/game-components/core/entity.md) | **`nil`**
+
+Returns entity under cursor, picked the same way the game does it
+(ray from the mouse against unit collision, trees excluded).
 
 #### Input.GetCursorPos
 
@@ -14082,7 +14407,7 @@ Assigns new string value to the ConVar
 | **convar** | [**`CConVar`**](https://uczone.gitbook.io/api-v2.0/game-components/game-engine/convar.md) |             |
 | **value**  | **`integer`**                                                                             |             |
 
-Assigns new int value to the ConVar
+Assigns new int value to the ConVar. Does nothing unless it is an integer or boolean ConVar.
 
 #### ConVar.SetFloat
 
@@ -14093,7 +14418,7 @@ Assigns new int value to the ConVar
 | **convar** | [**`CConVar`**](https://uczone.gitbook.io/api-v2.0/game-components/game-engine/convar.md) |             |
 | **value**  | **`number`**                                                                              |             |
 
-Assigns new float value to the ConVar
+Assigns new float value to the ConVar. Does nothing unless it is a float ConVar.
 
 #### ConVar.SetBool
 
@@ -14104,7 +14429,7 @@ Assigns new float value to the ConVar
 | **convar** | [**`CConVar`**](https://uczone.gitbook.io/api-v2.0/game-components/game-engine/convar.md) |             |
 | **value**  | **`boolean`**                                                                             |             |
 
-Assigns new boolean value to the ConVar
+Assigns new boolean value to the ConVar. Does nothing unless it is a boolean or integer ConVar.
 
 ---
 
@@ -14178,15 +14503,18 @@ Table to work with HTTP requests.
 
 `HTTP.Request(method, url, [data], callback, [param]):` **`boolean`**
 
-| Name                                                        | Type                                                                                                                                                                                                                                                          | Description                                                                                         |
-| ----------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
-| **method**                                                  | **`string`**                                                                                                                                                                                                               | HTTP method                                                                                         |
-| **url**                                                     | **`string`**                                                                                                                                                                                                               | URL                                                                                                 |
-| **data** **`[?]`**  | **`{headers: table<string, integer>, cookies: string`** \| **`table<string, string>, data:string`** \| **`table<string, string>, timeout: number}`** | data to send `(default: {})`                                                                        |
-| **callback**                                                | **`fun(tbl: {response: string, code: string, header: string, param: string, error_code: number, error_message: string}):nil`**                                                                                             | callback function to call when request is done. Take 1 argument - response data table, see example. |
-| **param** **`[?]`** | **`string`**                                                                                                                                                                                                               | string parameter to pass to callback function to identify request `(default: "")`                   |
+| Name                                                        | Type                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                | Description                                                                                         |
+| ----------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
+| **method**                                                  | **`string`**                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     | HTTP method                                                                                         |
+| **url**                                                     | **`string`**                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     | URL                                                                                                 |
+| **data** **`[?]`**  | **`{headers: table<string, string>`** \| **`nil, cookies: string`** \| **`nil, data: string`** \| **`table<string, string>`** \| **`nil, timeout: integer`** \| **`nil, tls_pin: string`** \| **`nil, ca_pin: boolean`** \| **`nil, secret_pin: boolean`** \| **`nil}`** | data to send `(default: {})`                                                                        |
+| **callback**                                                | **`fun(tbl: {response: string, code: integer, header: string, param: string, error_code: integer, error_message: string}):nil`**                                                                                                                                                                                                                                                                                                                                                                                                                                 | callback function to call when request is done. Take 1 argument - response data table, see example. |
+| **param** **`[?]`** | **`string`**                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     | string parameter to pass to callback function to identify request `(default: "")`                   |
 
 Do HTTP request. Returns `true` if request was sent successfully.
+Cookies are sent only when given in `cookies` or `headers`; there is no automatic cookie jar.
+`timeout` is in seconds, 10 by default.
+Callback error_code is 0 when the transport succeeds, otherwise a non-zero code identifying the failed stage.
 
 ##### Example
 
@@ -14214,6 +14542,20 @@ HTTP.Request("GET", url, {
 		headers = headers,
 	}, callback, "reqres_get");
 ```
+
+#### HTTP.BuildJWT
+
+`HTTP.BuildJWT(header, payload, password):` **`string`** | **`nil`**
+
+| Name         | Type                                            | Description |
+| ------------ | ----------------------------------------------- | ----------- |
+| **header**   | **`string`** |             |
+| **payload**  | **`string`** |             |
+| **password** | **`string`** |             |
+
+Builds a compact JWT using HS256, HS384 or HS512 and a shared UTF-8 secret.
+The header is a JOSE JSON object or the algorithm name; payload is JSON.
+Returns nil for invalid JSON or unsupported algorithms.
 
 ### 6.3. Steam
 
@@ -15024,6 +15366,32 @@ Draws a shadow n-gon (polygon with n sides) effect.
 
 Applies a blur effect within a specified rectangular area.
 
+#### Render.PushUnderUI
+
+`Render.PushUnderUI():` **`nil`**
+
+Draws subsequent commands after the world and before Panorama in OnDraw or OnFrame.
+Takes no arguments. Pushes nest and each requires a matching Render.PopUnderUI().
+The default layer is over UI. Layer state is restored after each script callback,
+including errors and unbalanced pushes. RenderRT callbacks inherit and restore the
+layer; a bake stays in its entering layer even when the layer changes inside it.
+
+##### Example
+
+```lua
+Render.PushUnderUI()
+Render.FilledRect(Vec2(10, 10), Vec2(100, 100), Color(255, 255, 255, 255))
+Render.PopUnderUI()
+```
+
+#### Render.PopUnderUI
+
+`Render.PopUnderUI():` **`nil`**
+
+Restores the layer saved by the most recent Render.PushUnderUI call. Takes no arguments.
+Only available in OnDraw or OnFrame, including their RenderRT callbacks.
+Raises an error when no matching push exists in the current callback scope.
+
 #### Render.PushClip
 
 `Render.PushClip(start, end_, [intersect]):` **`nil`**
@@ -15340,7 +15708,7 @@ Returns world position from minimap position. The same as `GetMousePosInWorld`, 
 <!-- Source: https://uczone.gitbook.io/api-v2.0/game-components/rendering-and-visuals/panorama/panorama.md -->
 > **Навигация:** 7. Rendering and Visuals → 7.5. Rendering - Panorama UI → `Panorama` | **Источник:** [panorama.md](https://uczone.gitbook.io/api-v2.0/game-components/rendering-and-visuals/panorama/panorama.md)
 
-Table to work with Dota Panorama system.
+Table to work with Dota Panorama system. Works only in callbacks (main thread). While the script is loading and in `OnScriptsLoaded`, the functions do nothing and return `nil` (`GetPanelInfo` returns zeros).
 
 ##### Panorama.GetPanelInfo
 
@@ -15353,6 +15721,7 @@ Table to work with Dota Panorama system.
 | **useJsFunc** **`[?]`** | **`boolean`** \| **`nil`** | Use js GetPositionWithinWindow function to get position. `(default: false)` |
 
 Get panel info. GetPanelByName for first argument then FindChild others and accumulate x and y.
+All fields are 0 if the panel is not found or the call is made outside of callbacks (main thread).
 
 ##### Panorama.GetPanelByPath
 
@@ -15363,7 +15732,7 @@ Get panel info. GetPanelByName for first argument then FindChild others and accu
 | **path**                                                        | **`string[]`** | Path to the panel.                               |
 | **bLogError** **`[?]`** | **`boolean`**  | Log error if panel not found. `(default: false)` |
 
-Get panel by path.
+Get panel by path. Returns `nil` outside of callbacks (main thread).
 
 ##### Panorama.GetPanelByName
 
@@ -15374,7 +15743,7 @@ Get panel by path.
 | **id**             | **`string`**  | Id of the panel.                  |
 | **is_type_name** | **`boolean`** | Check type name instead of names. |
 
-Get panel by id.
+Get panel by id. Returns `nil` outside of callbacks (main thread).
 
 ##### Panorama.CreatePanel
 
@@ -15388,7 +15757,7 @@ Get panel by id.
 | **classes** | **`string`** \| **`nil`**                                                  | space separated classes to add |
 | **styles**  | **`string`** \| **`nil`**                                                  | styles to set                  |
 
-Creates a new panorama panel
+Creates a new panorama panel. Returns `nil` outside of callbacks (main thread).
 
 ###### Example
 
@@ -15443,7 +15812,7 @@ create_category();
 <!-- Source: https://uczone.gitbook.io/api-v2.0/game-components/rendering-and-visuals/panorama/uipanel.md -->
 > **Навигация:** 7. Rendering and Visuals → 7.5. Rendering - Panorama UI → `UIPanel` | **Источник:** [uipanel.md](https://uczone.gitbook.io/api-v2.0/game-components/rendering-and-visuals/panorama/uipanel.md)
 
-UIPanel metatable
+UIPanel metatable. Methods work only in callbacks (main thread). Elsewhere they do nothing and return `nil` (`IsValid` returns `false`).
 
 ##### UIPanel:__tostring
 
@@ -15541,9 +15910,9 @@ Returns child by count.
 
 `:GetChild(index):` [**`UIPanel`**](https://uczone.gitbook.io/api-v2.0/game-components/rendering-and-visuals/panorama/uipanel.md) | **`nil`**
 
-| Name      | Type                                            | Description |
-| --------- | ----------------------------------------------- | ----------- |
-| **index** | **`number`** |             |
+| Name      | Type                                             | Description |
+| --------- | ------------------------------------------------ | ----------- |
+| **index** | **`integer`** |             |
 
 Returns child by index.
 
@@ -15653,6 +16022,18 @@ Returns the panel's bounds. Iterate over the parent hierarchy to get the absolut
 `:GetImageSrc():` **`string`**
 
 Return the panel source image.
+
+##### UIPanel:GetField
+
+`:GetField(name):` **`boolean`** | **`number`** | **`string`** | **`nil`**
+
+| Name     | Type                                            | Description       |
+| -------- | ----------------------------------------------- | ----------------- |
+| **name** | **`string`** | JS property name. |
+
+Returns a property the panel type exposes to Panorama JS, e.g. `heroid`, `itemname`,
+`abilitylevel`, `text`. Returns nil when the panel type has no such property or its
+value is not a boolean, number or string.
 
 ##### UIPanel:GetPanelType
 
@@ -15955,7 +16336,7 @@ Returns the server cursor position.
 
 #### Humanizer.GetOrderQueue
 
-`Humanizer.GetOrderQueue():` **`{player: CPlayer, orderType: Enum.UnitOrder, targetIndex: integer, position: Vector, abilityIndex: integer, orderIssuer: Enum.PlayerOrderIssuer, unit: boolean, orderQueueBehavior: integer, showEffects: boolean, triggerCallBack: boolean, isByMiniMap: boolean, addTime: number }[]`** | **`nil`**
+`Humanizer.GetOrderQueue():` **`{player: CPlayer, orderType: Enum.UnitOrder, targetIndex: integer, position: Vector, abilityIndex: integer, orderIssuer: Enum.PlayerOrderIssuer, unit: CNPC`** | **`nil, orderQueueBehavior: integer, showEffects: boolean, triggerCallBack: boolean, isByMiniMap: boolean, addTime: number }[]`** | **`nil`**
 
 Returns the current humanizer order queue, or nil when no order is queued.
 
@@ -16010,6 +16391,15 @@ Writes a message to the console.
 > **Навигация:** 8. Configuration and Utilities → `Logger` | **Источник:** [logger.md](https://uczone.gitbook.io/api-v2.0/game-components/configuration-and-utilities/logger.md)
 
 Named logger with per-level methods and per-logger level filtering. Messages are written to the debug log as [LEVEL] [LoggerName] message.
+
+#### Logger - Fields
+
+| Name        | Type                                            | Description |
+| ----------- | ----------------------------------------------- | ----------- |
+| **DEBUG**   | **`number`** | 0           |
+| **INFO**    | **`number`** | 1           |
+| **WARNING** | **`number`** | 2           |
+| **ERROR**   | **`number`** | 3           |
 
 #### Logger (Logger(name))
 
@@ -16276,6 +16666,7 @@ Creates a shallow copy of the table. Copies the metatable unless `ignore_mt` is 
 | **orig** | **`T`** |             |
 
 Deep-copies a table with cycle detection. Metatables are preserved.
+Raises an error for tables nested deeper than 1000 levels.
 
 #### table.KvSwap
 
